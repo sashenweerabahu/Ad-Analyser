@@ -1,28 +1,30 @@
-# SW® Ad analyser
+# SW® Ad analyser, version 3
 
-By Sashen Weerabahu. Attach a Facebook or Instagram ad and get a creative score, target audience, captions, hashtags, Ads Manager steps, budget and return estimate.
+By Sashen Weerabahu. Attach a Facebook or Instagram ad and get a score with numbered fixes, audience, captions, new ad ideas, Ads Manager steps, budget and stop rules.
 
-No server and no build step. It runs on Google Gemini's free tier.
+No server and no build step. All files sit in one folder.
 
-## Put it online
+## Put it online or update it
 
-1. Create a **public** GitHub repository, for example `ad-analyser`.
-2. Choose **Add file > Upload files** and drag in everything from this folder, including the `fonts` folder. Commit.
-3. Open **Settings > Pages**. Under *Build and deployment* choose **Deploy from a branch**, then branch **main** and folder **/ (root)**. Save.
-4. After a minute or two it is live at `https://YOUR-USERNAME.github.io/ad-analyser/`.
+1. Open your GitHub repository, choose **Add file > Upload files** and drag in every file from this folder. Commit. Files with the same name are replaced.
+2. First time only: **Settings > Pages > Deploy from a branch > main > / (root)**.
+3. Wait two minutes, then reload the site. An old `fonts` folder is no longer needed.
+
+Your saved plans, brands and key stay in your browser when you update.
 
 ## Connect the free AI
 
-1. Create a key at https://aistudio.google.com/apikey
-2. On the site, choose **Connect free AI**, paste the key and connect.
+Create a key at https://aistudio.google.com/apikey, then choose **Connect free AI** on the site.
 
-**Never put the key in these files.** The repository is public and anyone could use it. The site keeps the key in your browser and sends it only to Google. Anyone else who opens the site needs a key of their own.
+**Never put a key or token in these files.** Anyone can read a public repository. On the free tier Google may use what you send to improve its products, so don't upload confidential client work.
 
-On the free tier Google may use what you send to improve its products. Don't upload confidential client work.
+## Use my Meta data (optional)
 
-## Good to know
+Uses a read-only token (`ads_read`) from Graph API Explorer to check interests, estimate audience size and learn from your last 90 days. The token is forgotten when you close the tab.
 
-- Plans and brands are saved in your browser only. Use **Back up my data** to move them or keep them safe.
-- Videos under 14 MB are analysed whole, with sound. For longer ones, 8 frames are analysed.
-- If the free limit runs out on one model, the next is tried. Model names are at the top of `ai.js`.
-- Scores, costs and returns are estimates. Log real results to improve later plans.
+## How it decides
+
+- The AI answers yes, partly or no to fixed checks. `data.js` holds the checks and their weights, and the page works out the score.
+- Sri Lankan costs in `data.js` come from published agency ranges. Your own logged or Meta results replace them.
+- Stop rule: three times your target cost with no result. If the ad really met the target, that would happen about 5% of the time.
+- Costs and returns are estimates, not promises. The claims check is not legal advice.

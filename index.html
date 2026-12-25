@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SW Ad analyser</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src https://generativelanguage.googleapis.com https://graph.facebook.com; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Meta ad analyser by Sashen Weerabahu. Attach an ad and get the audience, captions, Ads Manager steps and budget.">
 <meta name="theme-color" content="#0F0F0F">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head><body>
 
-<header class="hdr"><a class="logo" href="./" aria-label="SW Ad analyser">SW<sup>®</sup></a><span class="nm">Sashen Weerabahu</span><button type="button" id="aibtn"><i class="dot" id="dot"></i><span id="ailabel" style="color:inherit;font-size:inherit">Connect free AI</span></button></header>
+<header class="hdr"><a class="logo" href="./" aria-label="SW Ad analyser">SW<sup>®</sup></a><span class="nm">Sashen Weerabahu</span><span class="push"></span><button type="button" id="metabtn" hidden>Use my Meta data</button><button type="button" id="aibtn"><i class="dot" id="dot"></i><span id="ailabel" style="color:inherit;font-size:inherit">Connect free AI</span></button></header>
 <div class="band hero">
 <h1>Ad analyser</h1>
 <p class="lead">Attach the creative and pick a country. You get the audience, captions, Ads Manager settings and budget.</p>
@@ -27,50 +27,47 @@
    <label>Brand name<input id="brand" maxlength="80"></label>
    <label>Target country<select id="country"></select></label>
    <label>City or area (optional)<input id="area" placeholder="Whole country"></label>
-   <label class="w">What are you selling, and to whom?<textarea id="about" placeholder="Product, offer, price, website. The more exact this is, the better the plan."></textarea></label>
+   <label class="w">What is it, exactly as the label says, and who buys it?<textarea id="about" placeholder="Example: Plant growth regulator that makes mango trees flower off season. For mango farmers. LKR 4,500 a litre, delivered."></textarea></label>
    <label>Goal<select id="goal"><option>Decide from the creative</option><option>Sales on my website</option><option>WhatsApp or Messenger chats</option><option>Leads (form or calls)</option><option>Website visits</option><option>App installs</option><option>Awareness</option></select></label>
-   <label>Caption language<select id="lang"><option>English</option><option>Sinhala</option><option>Tamil</option><option>English and Sinhala mix</option><option>Main language of the country</option></select></label>
+   <label>Caption language<select id="lang"><option>Match the audience</option><option>English</option><option>Sinhala</option><option>Tamil</option><option>English and Sinhala mix</option></select></label>
    <label>Daily budget (optional)<input id="daily" type="number" min="0" step="any" inputmode="decimal" placeholder="Recommend one"></label>
    <label>Currency<input id="cur" maxlength="3" value="LKR"></label>
   </div>
-  <details style="margin-top:8px"><summary>More detail for a sharper plan</summary>
-  <div class="f">
-   <label>Average sale value<input id="value" type="number" min="0" step="any" inputmode="decimal"></label>
-   <label>Profit margin, %<input id="margin" type="number" min="0" max="100" step="any" inputmode="decimal"></label>
-   <label>Meta Pixel installed?<select id="pixel"><option>Not sure</option><option>Yes, tracking works</option><option>No</option></select></label>
-   <label class="w">Voice-over or script (optional)<textarea id="script"></textarea></label>
-  </div></details>
+  <div class="f" style="margin-top:14px"><label>Average sale value<input id="value" type="number" min="0" step="any" inputmode="decimal"></label><label>Profit margin, %<input id="margin" type="number" min="0" max="100" step="any" inputmode="decimal"></label></div>
+  <p class="sm dim" style="margin-top:8px">These two show whether the ad can make money.</p>
+  <details style="margin-top:8px"><summary>More detail</summary><div class="f"><label>Meta Pixel installed?<select id="pixel"><option>Not sure</option><option>Yes, tracking works</option><option>No</option></select></label><label class="w">Voice-over or script (optional)<textarea id="script"></textarea></label></div></details>
   <div class="row" style="margin-top:18px"><button class="go" id="run">Analyse creative</button><button type="button" id="stop" hidden>Stop</button><button type="button" id="savebrand">Save brand</button></div>
   <p id="msg" role="status" style="margin-top:12px"></p>
  </form>
 </div></div>
 
 <div id="out" hidden>
-<nav class="nav"><a href="#creative">Creative</a><a href="#audience">Audience</a><a href="#captions">Captions</a><a href="#setup">Ads Manager</a><a href="#budget">Budget and return</a><a href="#after">After launch</a></nav>
+<nav class="nav"><a href="#creative">Creative</a><a href="#audience">Audience</a><a href="#captions">Captions</a><a href="#concepts">New ads</a><a href="#setup">Ads Manager</a><a href="#budget">Budget and return</a><a href="#after">After launch</a></nav>
 <section class="band alt" id="creative"></section>
 <section class="band" id="audience"></section>
 <section class="band alt" id="captions"></section>
-<section class="band" id="setup"></section>
+<section class="band" id="concepts" hidden></section>
+<section class="band alt" id="setup"></section>
 
-<section class="band alt" id="budget"><h2>Budget and return</h2>
+<section class="band" id="budget"><h2>Budget and return</h2>
 <div class="call" id="call"></div>
 <div class="bud"><div><div class="f">
 <label>Daily budget<input id="p-day" type="number" min="0" step="any"></label><label>Days<input id="p-days" type="number" min="1" value="7"></label>
-<label>Cost per 1,000 views (CPM)<input id="p-cpm" type="number" min="0" step="any"></label><label>Click rate, %<input id="p-ctr" type="number" min="0" step="any"></label>
+<label>Cost per 1,000 views (CPM)<input id="p-cpm" type="number" min="0" step="any"></label><label>Link click rate, %<input id="p-ctr" type="number" min="0" step="any"></label>
 <label>Clicks that become results, %<input id="p-cvr" type="number" min="0" step="any"></label><label>Results that become sales, %<input id="p-close" type="number" min="0" step="any"></label>
-<label>Average sale value<input id="p-val" type="number" min="0" step="any"></label><label>Profit margin, %<input id="p-mar" type="number" min="0" step="any"></label></div>
+<label>Average sale value<input id="p-val" type="number" min="0" step="any"></label><label>Profit margin, %<input id="p-mar" type="number" min="0" step="any"></label><label>VAT on ads, %<input id="p-tax" type="number" min="0" step="any"></label></div>
 <p class="sm dim" id="src" style="margin-top:14px"></p></div>
 <table><thead><tr><th id="tc"></th><th>Weak</th><th>Likely</th><th>Strong</th></tr></thead><tbody id="tb"></tbody></table></div></section>
 
-<section class="band" id="after"><h2>After launch</h2><div class="cols" id="rules"></div>
-<h3 style="margin-top:36px">Log real results</h3><p class="dim" style="margin:8px 0 14px">Copy these totals from Ads Manager. Your next plan for the same country and goal uses your own numbers in place of the estimates.</p>
+<section class="band alt" id="after"><h2>After launch</h2><div id="stops"></div><div class="cols" id="rules" style="margin-top:28px"></div>
+<h3 style="margin-top:36px">Log real results</h3><p class="dim" style="margin:8px 0 14px">Copy these totals from Ads Manager. You get a decision straight away, and your next plan for the same country and goal uses your own costs.</p>
 <form id="logf"><div class="f"><label>Amount spent<input id="l-spend" type="number" min="0" step="any" required></label><label>Impressions<input id="l-imp" type="number" min="1" required></label><label>Link clicks<input id="l-clk" type="number" min="0" required></label><label>Results<input id="l-res" type="number" min="0" required></label><label>Sales revenue<input id="l-rev" type="number" min="0" step="any"></label></div>
 <div class="row" style="margin-top:14px"><button class="go">Save results</button><button type="button" id="advise">What should I change?</button></div></form>
 <div id="logs" style="margin-top:18px"></div><p id="advice" class="cap" style="margin-top:14px"></p>
-<div class="row" style="margin-top:32px"><button id="copyall">Copy whole plan</button><button id="dl" hidden>Download plan</button></div></section>
+<div class="row" style="margin-top:32px"><button id="copyall">Copy whole plan</button><button id="dl" hidden>Download plan</button><button id="pdf" hidden>Print or save as PDF</button></div></section>
 </div>
 
-<section class="band alt"><h2>Saved plans</h2><div id="saved"><p class="dim">Your finished plans are kept here, so you can reopen them and log results.</p></div>
+<section class="band" id="plans"><h2>Saved plans</h2><div id="saved"><p class="dim">Your finished plans are kept here, so you can reopen them and log results.</p></div>
 <h3 style="margin:36px 0 10px">Free research tools</h3><div class="row" style="gap:10px 24px">
 <a id="lib" href="https://www.facebook.com/ads/library/" target="_blank" rel="noopener">Meta Ad Library: competitors' live ads</a><a href="https://adsmanager.facebook.com/" target="_blank" rel="noopener">Ads Manager</a><a href="https://business.facebook.com/latest/insights" target="_blank" rel="noopener">Meta audience insights</a><a href="https://trends.google.com/trends/" target="_blank" rel="noopener">Google Trends</a></div>
 <div class="row" id="backup" style="margin-top:30px" hidden><button type="button" id="bk">Back up my data</button><label class="btn" style="color:inherit;position:relative">Restore a backup<input type="file" id="rs" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;width:100%;cursor:pointer"></label><span class="sm dim" id="bkmsg" role="status">Plans live only in this browser, so back them up now and then.</span></div></section>
@@ -83,7 +80,12 @@
 <p id="keymsg" role="status"></p>
 <p class="sm dim">The key stays in this browser and goes only to Google. On the free tier Google may use what you send to improve its products, so don't upload confidential client work.</p></dialog>
 
-<script src="ai.js"></script>
-<script src="app.js"></script>
+<dialog id="meta" class="alt"><h2>Use my Meta data</h2><p>Optional. This checks that interests really exist and replaces estimated costs with your own from the last 90 days. It can only read. It never creates or changes ads.</p>
+<ol><li>Open <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer</a> and log in. The first time, Meta asks you to register and create a free app.</li><li>Under Permissions add <b>ads_read</b>, and nothing else.</li><li>Choose Generate Access Token and paste it here.</li></ol>
+<form id="metaf"><label>Access token<input id="mtoken" type="password" autocomplete="off" spellcheck="false"></label><div class="row" style="margin-top:14px"><button class="go">Connect</button><button type="button" id="metax">Close</button><button type="button" id="metadel">Disconnect</button></div></form>
+<p id="metamsg" role="status"></p><div class="row" id="accts"></div><p class="sm dim">The token goes only to Meta and is forgotten when you close this tab. It lasts an hour or two. Never share it.</p></dialog>
+<script src="ai.js?v=3"></script>
+<script src="data.js?v=3"></script>
+<script src="app.js?v=3"></script>
 
 </body></html>
