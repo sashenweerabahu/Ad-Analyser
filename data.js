@@ -22,7 +22,7 @@ const LK = {
     { title: 'Hype Sri Lanka', url: 'https://www.hypesrilanka.com/case-the-real-cost-of-meta-ads-in-sri-lanka-2026/' },
     { title: 'Cypher Digital', url: 'https://cypherdigital.lk/advertising-in-sri-lanka' }
   ],
-  note: 'Based on cost ranges that Sri Lankan agencies publish. Your industry can sit outside them.',
+  note: 'View and click costs are based on ranges that Sri Lankan agencies publish. The share of clicks that become a result is our own guess. Your industry can sit outside them.',
   Leads: { cpm: [250, 420, 800], ctr: [.6, 1, 1.8], cvr: [4, 8.5, 18], close: 15 },
   Engagement: { cpm: [200, 350, 700], ctr: [.6, 1, 1.8], cvr: [4, 9, 20], close: 10 },
   Sales: { cpm: [300, 500, 1000], ctr: [.6, 1.1, 2], cvr: [.5, 1.5, 3], close: 100 },

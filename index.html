@@ -6,7 +6,7 @@
 <meta name="description" content="Meta ad analyser by Sashen Weerabahu. Attach an ad and get the audience, captions, Ads Manager steps and budget.">
 <meta name="theme-color" content="#0F0F0F">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head><body>
 
 <header class="hdr"><a class="logo" href="./" aria-label="SW Ad analyser">SW<sup>®</sup></a><span class="nm">Sashen Weerabahu</span><span class="push"></span><a class="btn" href="#tools">Toolbox</a><button type="button" id="metabtn" hidden>Use my Meta data</button><button type="button" id="aibtn"><i class="dot" id="dot"></i><span id="ailabel" style="color:inherit;font-size:inherit">Connect free AI</span></button></header>
@@ -60,7 +60,7 @@
 <table><thead><tr><th id="tc"></th><th>Weak</th><th>Likely</th><th>Strong</th></tr></thead><tbody id="tb"></tbody></table></div></section>
 
 <section class="band alt" id="after"><h2>After launch</h2><div id="stops"></div><div class="cols" id="rules" style="margin-top:28px"></div>
-<h3 style="margin-top:36px">Log real results</h3><p class="dim" style="margin:8px 0 14px">Copy these totals from Ads Manager. You get a decision straight away, and your next plan for the same country and goal uses your own costs.</p>
+<h3 style="margin-top:36px">Log real results</h3><p class="dim" style="margin:8px 0 14px">Copy the totals since the ad started from Ads Manager, not just this week's. Each new entry replaces the last one in your costs. You get a decision straight away, and your next plan for the same country and goal uses your own costs.</p>
 <form id="logf"><div class="f"><label>Amount spent<input id="l-spend" type="number" min="0" step="any" required></label><label>Impressions<input id="l-imp" type="number" min="1" required></label><label>Link clicks<input id="l-clk" type="number" min="0" required></label><label>Results<input id="l-res" type="number" min="0" required></label><label>Sales revenue<input id="l-rev" type="number" min="0" step="any"></label></div>
 <div class="row" style="margin-top:14px"><button class="go">Save results</button><button type="button" id="advise">What should I change?</button></div></form>
 <div id="logs" style="margin-top:18px"></div><p id="advice" class="cap" style="margin-top:14px"></p>
@@ -85,9 +85,9 @@
 <ol><li>Open <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer</a> and log in. The first time, Meta asks you to register and create a free app.</li><li>Under Permissions add <b>ads_read</b>, and nothing else.</li><li>Choose Generate Access Token and paste it here.</li></ol>
 <form id="metaf"><label>Access token<input id="mtoken" type="password" autocomplete="off" spellcheck="false"></label><div class="row" style="margin-top:14px"><button class="go">Connect</button><button type="button" id="metax">Close</button><button type="button" id="metadel">Disconnect</button></div></form>
 <p id="metamsg" role="status"></p><div class="row" id="accts"></div><div class="row"><button type="button" id="catsave" hidden>Save list file</button></div><p class="sm dim">The token goes only to Meta and is forgotten when you close this tab. It lasts an hour or two. Never share it.</p></dialog>
-<script src="ai.js?v=5"></script>
-<script src="data.js?v=5"></script>
-<script src="tools.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="ai.js?v=6"></script>
+<script src="data.js?v=6"></script>
+<script src="tools.js?v=6"></script>
+<script src="app.js?v=6"></script>
 
 </body></html>

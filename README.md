@@ -1,4 +1,4 @@
-# SW® Ad analyser, version 5
+# SW® Ad analyser, version 6
 
 By Sashen Weerabahu. Attach a Facebook or Instagram ad and get a score with numbered fixes, audience, captions, new ad ideas, Ads Manager steps, budget and stop rules.
 
@@ -39,5 +39,5 @@ Suggestions go to the Approval queue, then to the Change log when you mark them 
 
 - The AI answers yes, partly or no to fixed checks. `data.js` holds the checks and their weights, and the page works out the score.
 - Sri Lankan costs in `data.js` come from published agency ranges. Your own logged or Meta results replace them.
-- Stop rule: three times your target cost with no result. If the ad really met the target, that would happen about 5% of the time.
+- Stop rule: three times your target cost with no result. If the ad really met the target, that would happen about 5% of the time if you check once. Checking every day raises it, so wait at least 3 days.
 - Costs and returns are estimates, not promises. The claims check is not legal advice.

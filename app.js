@@ -8,7 +8,7 @@ const CUR={LK:'LKR',IN:'INR',AU:'AUD',GB:'GBP',US:'USD',AE:'AED',SG:'SGD',CA:'CA
 const dn=new Intl.DisplayNames(['en'],{type:'region'});
 $('country').innerHTML=CC.map(c=>[dn.of(c),c]).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,c])=>`<option value="${c}"${c=='LK'?' selected':''}>${esc(n)}</option>`).join('');
 $('country').onchange=()=>{$('cur').value=CUR[$('country').value]||'USD'};
-let sample,col,downloads,facts=[],video=null,frames=[],thumb='',pic='',pixels=null,isVid=false,plan=null,docs=[],ctl=null,maxImg=8,copies=[],saveT,busy=false,brandSel='';
+let sample,col,downloads,facts=[],video=null,frames=[],thumb='',pic='',pixels=[],isVid=false,plan=null,docs=[],ctl=null,maxImg=8,copies=[],saveT,busy=false,brandSel='';
 const say=t=>$('msg').textContent=t;
 const money=(n,c=plan?.cur||'')=>!isFinite(n)?'–':(c+' '+n.toLocaleString('en',{maximumFractionDigits:Math.abs(n)<20?2:0})).trim(),int=n=>isFinite(n)?Math.round(n).toLocaleString('en'):'–';
 const nice=n=>{if(!(n>0))return 0;const p=10**(Math.floor(Math.log10(n))-1);return +(Math.ceil(n/p-1e-9)*p).toFixed(2)};
@@ -21,26 +21,35 @@ const wait=(el,ev,ms=12000)=>new Promise((ok,no)=>{const t=setTimeout(()=>no(Err
 function basics(w,h,secs){const r=w/h,f=(ok,t)=>({ok,t}),near=t=>Math.abs(r/t-1)<.03,s=Math.min(w,h);
  const out=[near(.8)?f(1,'4:5 shape, which fills the most space in the feed.'):near(1)?f(1,'Square, which works in the feed. A 4:5 version takes up more of the phone.'):near(.5625)?f(1,'9:16 shape, right for Reels and Stories. Make a 4:5 version for the feed.'):f(0,`${r.toFixed(2)}:1 is not a standard shape. Export 4:5 for the feed and 9:16 for Reels and Stories.`),f(s>=1080,`${w} × ${h} pixels${s>=1080?', sharp enough.':'. Export at 1080 pixels wide or more.'}`)];
  if(secs)out.push(f(secs<=30,secs<=15?`${secs} seconds, a good length.`:secs<=30?`${secs} seconds. Put the offer in the first 3.`:`${secs} seconds is long for people who don't know you. Cut a 15 second version.`));return out}
-function keep(src,w,h){const s=Math.min(1,900/Math.max(w,h)),c=document.createElement('canvas');c.width=w*s|0;c.height=h*s|0;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,c.width,c.height);pixels={w:c.width,h:c.height,x}}
+function keep(src,w,h){const s=Math.min(1,900/Math.max(w,h)),c=document.createElement('canvas');c.width=w*s|0;c.height=h*s|0;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,c.width,c.height);pixels.push({w:c.width,h:c.height,x})}
 /* text size on a phone, text contrast and Reels safe zones, worked out from the boxes the AI marks */
 const box=b=>Array.isArray(b)&&b.length==4&&b.every(n=>isFinite(n)&&n>=0&&n<=1000)&&b[2]>b[0]&&b[3]>b[1]?b.map(Number):null;
-function textFacts(texts){const out=[],T=arr(texts).map(t=>({...t,b:box(t.box_2d)})).filter(t=>t.b&&t.role!='label');if(!T.length||!pixels)return out;const{w,h,x}=pixels;
- const px=T.map(t=>({t,p:(t.b[2]-t.b[0])/1000*360*h/w/Math.max(1,num(t.lines))})).sort((a,b)=>a.p-b.p),s=px[0],q=v=>`“${String(v).slice(0,42)}${String(v).length>42?'…':''}”`;
- out.push({ok:s.p>=11,t:s.p>=11?'All the text is a readable size on a phone.':`${q(s.t.t)} is only about ${Math.round(s.p)} pixels tall on a phone. Make it at least ${Math.max(1.2,12/s.p).toFixed(1)} times bigger, or remove it.`});
- let worst=null;for(const t of T){const X=t.b[1]/1000*w|0,Y=t.b[0]/1000*h|0,W=Math.max(2,(t.b[3]-t.b[1])/1000*w|0),H=Math.max(2,(t.b[2]-t.b[0])/1000*h|0);let d;try{d=x.getImageData(X,Y,Math.min(W,w-X),Math.min(H,h-Y)).data}catch{continue}
-  const lin=v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4,L=[];for(let i=0;i<d.length;i+=4)L.push(.2126*lin(d[i])+.7152*lin(d[i+1])+.0722*lin(d[i+2]));L.sort((a,b)=>a-b);const at=k=>L[Math.min(L.length-1,L.length*k|0)],r=(at(.96)+.05)/(at(.04)+.05);if(!worst||r<worst.r)worst={r,t}}
- if(worst)out.push({ok:worst.r>=4.5,t:worst.r>=4.5?'The text stands out from its background.':`${q(worst.t.t)} is hard to read against its background. Use a darker or lighter colour.`});
- if(Math.abs(w/h/.5625-1)<.03){const bad=T.filter(t=>t.b[0]<140||t.b[2]>650||t.b[1]<60||t.b[3]>940);out.push({ok:!bad.length,t:bad.length?`${q(bad[0].t)} sits where Reels buttons and captions cover it. Keep text out of the top 14%, bottom 35% and 6% at each side.`:'Text is clear of the Reels buttons and captions.'})}
+const lin=v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4,lum=(r,g,b)=>.2126*lin(r)+.7152*lin(g)+.0722*lin(b),con=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+/* Can the letters be told apart from what is behind them? d = pixels in the box, hex = letter colour the AI reports, min = contrast needed.
+   Uses the real pixels nearest to that colour. Without a usable colour it compares the lightest and darkest parts of the box. */
+function legible(d,hex,min){const n=d.length/4,m=/^#?([\da-f]{6})$/i.exec(String(hex||'').trim());
+ if(m){const v=parseInt(m[1],16),c=[v>>16,v>>8&255,v&255],far=(i,q)=>Math.hypot(d[i]-q[0],d[i+1]-q[1],d[i+2]-q[2]),near=[];for(let i=0;i<d.length;i+=4)near.push([far(i,c),i]);near.sort((a,b)=>a[0]-b[0]);
+  const core=near.slice(0,Math.max(4,n*.04|0));if(core.at(-1)[0]<70){const mid=k=>core.map(x=>d[x[1]+k]).sort((a,b)=>a-b)[core.length>>1],q=[mid(0),mid(1),mid(2)],L=lum(...q),bg=[];for(let i=0;i<d.length;i+=4)if(far(i,q)>18)bg.push(lum(d[i],d[i+1],d[i+2]));
+   if(bg.length>n*.1){const good=bg.filter(b=>con(b,L)>=min).length/bg.length,lighter=bg.filter(b=>b>L&&con(b,L)>=1.5).length/bg.length,darker=bg.filter(b=>b<L&&con(b,L)>=1.5).length/bg.length,busy=Math.min(lighter,darker)>.25;return{ok:good>=.5&&!busy,s:busy?0:good,busy}}}}
+ const L=[];for(let i=0;i<d.length;i+=4)L.push(lum(d[i],d[i+1],d[i+2]));L.sort((a,b)=>a-b);const at=k=>L[Math.min(L.length-1,L.length*k|0)],r=con(at(.96),at(.04));return{ok:r>=min,s:Math.min(1,r/min/2)}}
+function textFacts(texts){const out=[],many=pixels.length>1,T=arr(texts).map(t=>({...t,b:box(t.box_2d),g:pixels[many?num(t.card)-1:0]})).filter(t=>t.b&&t.g&&t.role!='label');if(!T.length)return out;
+ const q=t=>`${many?`Card ${num(t.card)}: `:''}“${String(t.t).slice(0,42)}${String(t.t).length>42?'…':''}”`,at=t=>({box:t.b,card:num(t.card)||1});
+ const px=T.map(t=>({t,p:(t.b[2]-t.b[0])/1000*360*t.g.h/t.g.w/Math.max(1,num(t.lines))})).sort((a,b)=>a.p-b.p),s=px[0];
+ out.push({k:'size',ok:s.p>=11,...at(s.t),t:s.p>=11?'All the text is a readable size on a phone.':`${q(s.t)} is only about ${Math.round(s.p)} pixels tall on a phone. Make it at least ${Math.max(1.2,12/s.p).toFixed(1)} times bigger, or remove it.`});
+ const seen=[];for(const{t,p}of px){const{w,h,x}=t.g,X=t.b[1]/1000*w|0,Y=t.b[0]/1000*h|0,W=Math.max(2,(t.b[3]-t.b[1])/1000*w|0),H=Math.max(2,(t.b[2]-t.b[0])/1000*h|0);try{seen.push({t,...legible(x.getImageData(X,Y,Math.min(W,w-X),Math.min(H,h-Y)).data,t.color,p>=24?3:4.5)})}catch{}}
+ seen.sort((a,b)=>a.ok-b.ok||a.s-b.s);const bad=seen.filter(v=>!v.ok),z=seen[0];
+ if(z)out.push({k:'contrast',ok:!bad.length,...at(z.t),main:bad.some(v=>['headline','body','cta'].includes(v.t.role)),t:!bad.length?'The text stands out from its background.':`${q(z.t)} is hard to read against its background. ${z.busy?'Put a plain panel behind it, or move it to a calmer area.':'Use a darker or lighter colour.'}${bad.length>1?` ${bad.length-1} more text${bad.length>2?'s have':' has'} the same problem.`:''}`});
+ const tall=T.filter(t=>Math.abs(t.g.w/t.g.h/.5625-1)<.03);if(tall.length){const hid=tall.filter(t=>t.b[0]<140||t.b[2]>650||t.b[1]<60||t.b[3]>940);out.push({ok:!hid.length,t:hid.length?`${q(hid[0])} sits where Reels buttons and captions cover it. Keep text out of the top 14%, bottom 35% and 6% at each side.`:'Text is clear of the Reels buttons and captions.'})}
  return out}
 async function readVideo(f){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(f);const m=wait(v,'loadeddata');v.load();await m;
  const d=v.duration,n=Math.max(3,Math.min(8,maxImg)),ts=[.1,1.5,3];for(let i=1;i<=n-3;i++)ts.push(3+(d-3.2)*i/(n-3));
  const out=[];for(const t of [...new Set(ts.map(t=>+Math.min(Math.max(0,t),Math.max(0,d-.1)).toFixed(1)))].sort((a,b)=>a-b)){const s=wait(v,'seeked');v.currentTime=t;await s;out.push({t,b:await toBlob(v,v.videoWidth,v.videoHeight,1200,.85)})}
  const r={out,d,w:v.videoWidth,h:v.videoHeight};URL.revokeObjectURL(v.src);return r}
 async function take(files){files=[...files];if(!files.length)return;$('filemsg').textContent='Reading the file…';
- try{const vid=files.find(f=>f.type.startsWith('video/'));let next;video=null;pixels=null;
+ try{const vid=files.find(f=>f.type.startsWith('video/'));let next;video=null;pixels=[];
   if(vid){const r=await readVideo(vid);if(!onClaude&&vid.size<14e6&&/mp4|webm|quicktime/.test(vid.type))video=vid;next=r.out;isVid=Math.max(1,Math.round(r.d));facts=basics(r.w,r.h,isVid);
    $('filemsg').textContent=`${isVid} second video. ${video?'The whole video and its sound will be analysed.':`${next.length} frames will be analysed. ${onClaude?'Add the voice-over text under More detail.':'Under 14 MB, the sound is analysed too.'}`}`}
-  else{next=[];for(const f of files.slice(0,maxImg)){const u=URL.createObjectURL(f),i=await loadImg(u);if(!next.length){facts=basics(i.naturalWidth,i.naturalHeight);keep(i,i.naturalWidth,i.naturalHeight)}next.push({b:await toBlob(i,i.naturalWidth,i.naturalHeight,1500,.9)});URL.revokeObjectURL(u)}isVid=false;$('filemsg').textContent=next.length>1?`${next.length} images, analysed as a carousel.`:'Ready to analyse.'}
+  else{next=[];for(const f of files.slice(0,maxImg)){const u=URL.createObjectURL(f),i=await loadImg(u);if(!next.length){facts=basics(i.naturalWidth,i.naturalHeight)}keep(i,i.naturalWidth,i.naturalHeight);next.push({b:await toBlob(i,i.naturalWidth,i.naturalHeight,1500,.9)});URL.revokeObjectURL(u)}isVid=false;$('filemsg').textContent=next.length>1?`${next.length} images, analysed as a carousel.`:'Ready to analyse.'}
   frames=next;const urls=await Promise.all(frames.map(f=>dataURL(f.b))),i=await loadImg(urls[0]);thumb=await dataURL(await toBlob(i,i.width,i.height,150,.7));pic=await dataURL(await toBlob(i,i.width,i.height,640,.68));
   $('pv-i').src=urls[0];$('pv-i').hidden=false;$('dropmsg').hidden=true;$('strip').innerHTML=urls.length>1?urls.map(u=>`<img src="${u}" alt="">`).join(''):'';
  }catch(e){$('filemsg').textContent="This browser can't open that file. Try a JPG, PNG or H.264 MP4, or attach screenshots of the video."}}
@@ -69,11 +78,11 @@ ${rules().flatMap(g=>Object.entries(g.checks).map(([k,v])=>`${k}: ${v}`)).join('
 4. Look for claims or badges that could mislead, contradict the label, or need approval. "blocker" means it should not run until fixed.
 5. Pick the goal. Keep the user's goal if they chose one, unless it cannot work.
 6. Describe one main audience and two that differ by need, not by a small change in age. Name real districts, regions or cities where these buyers live and say why. Give 10 to 14 search words: simple one or two word English nouns to look up in Meta, covering the product, the hobby or crop, the job, the industry and related brands. They are search words, not Meta names. Exclude lists only customer lists or places.
-Write everything in English except quoted text. Boxes are [ymin,xmin,ymax,xmax] from 0 to 1000${isVid?'; leave every box empty for this video':''}.
+Write everything in English except quoted text. Boxes are [ymin,xmin,ymax,xmax] from 0 to 1000${isVid?'; leave every box empty for this video':''}.${!isVid&&frames.length>1?' "card" is the number of the image the text or box is on, counting from 1. Give each box within that image.':''}
 Reply with only this JSON:
 {"product":"","product_type":"what it is according to its label","industry":"2-4 words","ad_library_keyword":"1-2 words competitors use","audience_language":"language the buyers read every day","summary":"2 sentences: main strength, main weakness",
-"texts":[{"t":"exact text","role":"headline|body|cta|legal|label","lines":1,"box_2d":[0,0,0,0]}],
-"checks":{"h1":{"r":"yes|partly|no","seen":"what you see, short","fix":"one exact change, empty if yes","box_2d":[0,0,0,0]}},
+"texts":[{"t":"exact text","card":1,"color":"#hex of the letters","role":"headline|body|cta|legal|label","lines":1,"box_2d":[0,0,0,0]}],
+"checks":{"h1":{"r":"yes|partly|no","seen":"what you see, short","fix":"one exact change, empty if yes","card":1,"box_2d":[0,0,0,0]}},
 "conflicts":[{"what":"","fix":""}],
 "claims":[{"claim":"","risk":"blocker|check","why":"","fix":""}],
 "special_category":"None or the category",
@@ -132,8 +141,8 @@ $('form').onsubmit=async e=>{e.preventDefault();if(busy)return;
  try{const a=await call(pA(b),{media:1,best:1});
   if(!a?.goal||!a.checks||!arr(a.audiences).length)throw{code:'invalid_json'};
   if(!OBJ.includes(a.goal.objective))a.goal.objective=OBJ.find(x=>String(a.goal.objective).toLowerCase().includes(x.toLowerCase()))||'Engagement';
-  const tf=isVid?[]:textFacts(a.texts);if(tf[0]&&!tf[0].ok&&a.checks.p1&&a.checks.p1.r!='no')a.checks.p1={...a.checks.p1,r:'no',fix:tf[0].t};
-  const p={kind:'plan',v:3,at:Date.now(),b,cur:b.cur,a,vid:!!isVid,facts:[...facts,...tf],thumb,...(onClaude?{}:{pic}),logs:[],done:[],st:{s:'busy',w:'busy',m:'busy',...(cat()||live()?{t:'busy'}:{})}};plan=p;plan.live=pic;show();$('creative').scrollIntoView({behavior:'smooth'});
+  const tf=isVid?[]:textFacts(a.texts),hard=tf.filter(f=>!f.ok&&f.k);if(hard.length&&a.checks.p1?.r!='no')a.checks.p1={seen:'Measured from the file',...a.checks.p1,r:'no',fix:hard.map(f=>f.t).join(' '),...(hard[0].box?{box_2d:hard[0].box,card:hard[0].card}:{})};
+  const p={kind:'plan',v:3,at:Date.now(),b,cur:b.cur,a,vid:!!isVid,cards:isVid?1:frames.length,unread:tf.some(f=>f.main),facts:[...facts,...tf],thumb,...(onClaude?{}:{pic}),logs:[],done:[],st:{s:'busy',w:'busy',m:'busy',...(cat()||live()?{t:'busy'}:{})}};plan=p;plan.live=pic;show();$('creative').scrollIntoView({behavior:'smooth'});
   await Promise.all(['m','s','w',...(p.st.t?['t']:[])].map(k=>part(p,k)));
   const bad=Object.values(p.st).filter(Boolean).length,ok=await save(p);
   end=(bad?'Ready, but part of the plan is missing. Use Try again in that section.':ok?'Plan ready and saved.':'Plan ready, but this browser could not save it. Download it before you leave.')+` Took ${Math.round((Date.now()-t0)/1000)} seconds.`;
@@ -145,14 +154,15 @@ $('stop').onclick=()=>ctl?.abort();
 const VAL={yes:1,partly:.5,no:0},grade=c=>VAL[String(c?.r).toLowerCase()]??0;
 function scores(p){const a=p.a;if(!a.checks)return{groups:arr(a.scores).map(s=>({name:s.name,v:num(s.score),old:s})),total:Math.round(arr(a.scores).reduce((t,s)=>t+num(s.score),0)/(arr(a.scores).length||1)),fixes:[],verdict:a.verdict||''};
  const R=p.vid?[...RULES,VIDEO_RULE]:RULES,W=R.reduce((t,g)=>t+g.w,0),fixes=[];let sum=0;
- const groups=R.map(g=>{const ks=Object.keys(g.checks),each=g.w/ks.length;let got=0;const items=ks.map(k=>{const c=a.checks[k]||{r:'no',seen:'Not answered',fix:''},v=grade(c);got+=v;if(v<1&&c.fix)fixes.push({k,text:c.fix,seen:c.seen,box:box(c.box_2d),gain:each*(1-v)/W*100});return{q:g.checks[k],...c,v}});sum+=got*each;return{name:g.name,v:Math.round(got/ks.length*100),items}});
- fixes.sort((x,y)=>y.gain-x.gain);const total=Math.round(sum/W*100),block=arr(a.claims).some(c=>c.risk=='blocker');
- return{groups,total,fixes,block,verdict:block?'Do not run yet':total>=75?'Ready to run':total>=50?'Fix first':'Rebuild it',tone:block||total<50?'#ff6a4d':total<75?'#ffb347':'#C6F432'}}
+ const groups=R.map(g=>{const ks=Object.keys(g.checks),each=g.w/ks.length;let got=0;const items=ks.map(k=>{const c=a.checks[k]||{r:'no',seen:'Not answered',fix:''},v=grade(c);got+=v;if(v<1&&c.fix)fixes.push({k,text:c.fix,seen:c.seen,box:p.cards>1&&num(c.card)!=1?null:box(c.box_2d),gain:each*(1-v)/W*100});return{q:g.checks[k],...c,v}});sum+=got*each;return{name:g.name,v:Math.round(got/ks.length*100),items}});
+ fixes.sort((x,y)=>y.gain-x.gain);const total=Math.round(sum/W*100),block=arr(a.claims).some(c=>c.risk=='blocker'),ready=total>=75&&!p.unread;
+ return{groups,total,fixes,block,verdict:block?'Do not run yet':ready?'Ready to run':total>=50?'Fix first':'Rebuild it',tone:block||total<50?'#ff6a4d':ready?'#C6F432':'#ffb347'}}
 
 /* ---------- numbers ---------- */
 const ratio=(t,i)=>{const r=num(t?.[i])/num(t?.[1]);return r>0?Math.min(3,Math.max(1/3,r)):1};
-function own(p){const o=p.a.goal.objective,L=docs.filter(d=>d.kind=='plan'&&d.b?.cc==p.b.cc&&d.cur==p.cur&&d.a?.goal?.objective==o).flatMap(d=>arr(d.logs)),A=docs.find(d=>d.kind=='acct'&&d.cur==p.cur)?.by?.[o];if(A)L.push(A);
- const s=k=>L.reduce((t,l)=>t+num(l[k]),0);return s('imp')>=1000&&s('clk')>0&&s('res')>0?{n:L.length,acct:!!A,res:s('res'),cpm:s('spend')/s('imp')*1000,ctr:s('clk')/s('imp')*100,cvr:s('res')/s('clk')*100}:null}
+/* Each log entry is a running total, so only the newest one per plan counts. A connected Meta account already contains those ads, so it replaces the logs. */
+function own(p){const o=p.a.goal.objective,L=docs.filter(d=>d.kind=='plan'&&d.b?.cc==p.b.cc&&d.cur==p.cur&&d.a?.goal?.objective==o).map(d=>arr(d.logs).at(-1)).filter(Boolean),A=docs.find(d=>d.kind=='acct'&&d.cur==p.cur)?.by?.[o];if(A&&A.imp>=1000&&A.clk>0&&A.res>0)L.splice(0,L.length,A);
+ const s=k=>L.reduce((t,l)=>t+num(l[k]),0);return s('imp')>=1000&&s('clk')>0&&s('res')>0?{n:L.length,acct:L[0]===A,res:s('res'),cpm:s('spend')/s('imp')*1000,ctr:s('clk')/s('imp')*100,cvr:s('res')/s('clk')*100}:null}
 function setNumbers(p){const m=p.m,o=own(p),old=p.n||{};
  const n={cpm:+(o?.cpm||num(m.cpm[1])).toFixed(2),ctr:+(o?.ctr||num(m.ctr?.[1])||1).toFixed(2),cvr:+(o?.cvr||num(m.cvr?.[1])||5).toFixed(2),close:num(old.close)||num(m.close)||10,val:num(old.val)||p.b.value,mar:num(old.mar)||p.b.margin,days:7,tax:p.b.cc=='LK'?LK.tax:0,own:o};
  n.day=num(old.day)||p.b.daily||Math.max(nice(n.cpm/10/n.ctr/(n.cvr/100)*15/7),num(m.min_daily));p.n=n}
@@ -174,11 +184,13 @@ function calc(){const p=plan,n=p.n;if(!n){$('call').innerHTML=`<h3>${p.st?.m=='b
  $('call').innerHTML=`<h3>${esc(head)}</h3><ul>${li.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
  const rows=[['Ad spend','sp',money]];if(n.tax>0)rows.push([`With ${n.tax}% VAT`,'cost',money]);rows.push(['Views','im',int],[name,'re',int],['Cost per result','cpr',money]);if(n.val>0)rows.push(['Sales','sa',int],['Revenue','rv',money],['Return on ad spend','roas',x=>isFinite(x)?x.toFixed(1)+'×':'–']);if(prof)rows.push(['Profit after ads','pr',money]);
  $('tc').textContent=`Over ${n.days} days`;$('tb').innerHTML=rows.map(([t,k,f])=>`<tr><td>${esc(t)}</td>${M.S.map(s=>`<td${k=='pr'&&s.pr<0?' style="color:var(--neg)"':''}>${esc(f(s[k]))}</td>`).join('')}</tr>`).join('');
- const m=p.m||{};$('src').innerHTML=(n.own?`These use your own results: ${int(n.own.res)} so far${n.own.acct?', including your Meta account':''}. `:`Estimates. ${esc(m.note)} Edit any number. `)+(n.own?[]:arr(m.sources)).filter(s=>/^https:\/\//.test(s?.url)).slice(0,5).map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a>`).join(', ')+(p.b.cc=='LK'&&n.tax?` Sri Lanka charges VAT on foreign digital services from July 2026. Check your Meta bill and set it to 0 if you are not charged.`:'');
+ const m=p.m||{};$('src').innerHTML=(n.own?`These use your own results: ${int(n.own.res)} so far${n.own.acct?', from your Meta account':''}. `:`Estimates. ${esc(m.note)} Edit any number. `)+(n.own?[]:arr(m.sources)).filter(s=>/^https:\/\//.test(s?.url)).slice(0,5).map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a>`).join(', ')+(p.b.cc=='LK'&&n.tax?` Sri Lanka charges VAT on foreign digital services from July 2026. Check your Meta bill and set it to 0 if you are not charged.`:'');
  stops()}
 /* Stop rule: at a true cost equal to the target, spending 3 times the target with no result happens only about 5% of the time. */
 const target=p=>{const M=model(p);return num(p.n.val)&&num(p.n.mar)?M.be:M.cpr*1.3};
-function stops(){const p=plan;if(!p.n){$('stops').innerHTML='';return}const t=target(p),R=esc(p.a.goal.result_name||'results');$('stops').innerHTML=`<div class="card"><h3>Your limits</h3><dl><dt>Stop</dt><dd>${esc(money(nice(t*3)))} spent and no ${R}</dd><dt>Improve</dt><dd>Cost per result stays above ${esc(money(t))} after 15 ${R}</dd><dt>Scale</dt><dd>Below ${esc(money(t*.7))} with 15 or more: raise the budget by 20% every 3 days</dd></dl><p class="sm dim">Worked out from ${num(p.n.val)&&num(p.n.mar)?'your break-even cost':'the likely cost, because no sale value is set'}. Wait at least 3 days before changing anything.</p></div>`}
+/* the cost per result at which judgeLog says Scale, for a given number of results */
+const scaleAt=(t,r)=>t*.85*(1-1.64/Math.sqrt(r));
+function stops(){const p=plan;if(!p.n){$('stops').innerHTML='';return}const t=target(p),R=esc(p.a.goal.result_name||'results');$('stops').innerHTML=`<div class="card"><h3>Your limits</h3><dl><dt>Stop</dt><dd>${esc(money(nice(t*3)))} spent and no ${R}</dd><dt>Improve</dt><dd>Cost per result stays above ${esc(money(t))} after 15 ${R}</dd><dt>Scale</dt><dd>Cost per result below ${esc(money(scaleAt(t,15)))} after 15 ${R}, or below ${esc(money(scaleAt(t,50)))} after 50: raise the budget by 20% every 3 days</dd></dl><p class="sm dim">Worked out from ${num(p.n.val)&&num(p.n.mar)?'your break-even cost':'the likely cost, because no sale value is set'}. Wait at least 3 days before changing anything.</p></div>`}
 function judgeLog(p,x){const t=p.n?target(p):0,r=num(x.res);if(!t)return'Costs not ready';if(!r)return x.spend>=t*3?'Stop':'Keep going';const s=1.64*Math.sqrt(r),lo=x.spend/(r+s+1),hi=r>s?x.spend/(r-s):Infinity;return hi<t*.85?'Scale':lo>t?'Stop or fix':r<15?'Too early':'Improve'}
 
 /* ---------- screen ---------- */
@@ -224,7 +236,7 @@ function logs(){const p=plan,l=arr(p.logs);$('advice').textContent=p.advice||'';
 $('logf').onsubmit=async e=>{e.preventDefault();if(!plan)return;const v=i=>num($(i).value);plan.logs=[...arr(plan.logs),{at:Date.now(),spend:v('l-spend'),imp:v('l-imp'),clk:v('l-clk'),res:v('l-res'),rev:v('l-rev')}];$('logf').reset();logs();if(!await save(plan))$('advice').textContent='These results could not be saved.'};
 $('logs').onclick=e=>{if(e.target.id=='undo'){plan.logs=plan.logs.slice(0,-1);logs();save(plan)}};
 $('advise').onclick=async()=>{if(!sample)return;if(!onClaude&&!SW.getKey())return openAI();const p=plan;$('advise').disabled=true;$('advice').textContent='Thinking…';
- try{const r=await sample(`You are a senior Meta media buyer. ${SAFE}\nPlan: ${JSON.stringify({brief:p.b,goal:p.a.goal,weak:scores(p).fixes.slice(0,6).map(f=>f.text),numbers:{...p.n,own:undefined}})}\nReal results in ${p.cur}, each a total from Ads Manager, with a decision from a statistical rule: ${JSON.stringify(p.logs.map(x=>({...x,decision:judgeLog(p,x)})))}\nSay where the bottleneck is (cost of views, click rate, result rate or sale value), whether there is enough data, and the next 3 actions in order. Do not contradict the decision. Plain text, no markdown, under 170 words.`,{cache:false,onText:({text})=>{if(plan===p)$('advice').textContent=text}});p.advice=r.text;save(p)}catch(x){if(plan===p)$('advice').textContent=errText(x)}$('advise').disabled=false};
+ try{const r=await sample(`You are a senior Meta media buyer. ${SAFE}\nPlan: ${JSON.stringify({brief:p.b,goal:p.a.goal,weak:scores(p).fixes.slice(0,6).map(f=>f.text),numbers:{...p.n,own:undefined}})}\nReal results in ${p.cur}, each a running total up to that date, so never add them together, with a decision from a statistical rule: ${JSON.stringify(p.logs.map(x=>({...x,decision:judgeLog(p,x)})))}\nSay where the bottleneck is (cost of views, click rate, result rate or sale value), whether there is enough data, and the next 3 actions in order. Do not contradict the decision. Plain text, no markdown, under 170 words.`,{cache:false,onText:({text})=>{if(plan===p)$('advice').textContent=text}});p.advice=r.text;save(p)}catch(x){if(plan===p)$('advice').textContent=errText(x)}$('advise').disabled=false};
 
 /* ---------- Meta account (optional, read only) ---------- */
 const big=(a,b)=>{const f=n=>n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e3?Math.round(n/1e3)+'K':String(n);return num(a)?num(b)&&b!=a?`${f(a)}–${f(b)}`:f(a):''};
