@@ -85,7 +85,7 @@ const SW = (() => {
     onSnapshot: f => { cb = f; emit(); }
   };
   addEventListener('storage', e => { if (e.key === D) emit(); });
-  const merge = docs => { const d = all(); let n = 0; for (const [id, v] of Object.entries(docs || {})) if (/^[\w-]{1,60}$/.test(id) && ((v?.kind === 'plan' && v.a?.goal && v.b) || (v?.kind === 'brand' && typeof v.brand === 'string') || v?.kind === 'acct')) { d[id] = { ...v, id }; n++; } put(d); return n; };
+  const merge = docs => { const d = all(); let n = 0; for (const [id, v] of Object.entries(docs || {})) if (/^[\w-]{1,60}$/.test(id) && ((v?.kind === 'plan' && v.a?.goal && v.b) || (v?.kind === 'brand' && typeof v.brand === 'string') || (v?.kind === 'act' && typeof v.text === 'string') || (v?.kind === 'run' && typeof v.tool === 'string') || v?.kind === 'acct' || (v?.kind === 'cat' && Array.isArray(v.items)))) { d[id] = { ...v, id }; n++; } put(d); return n; };
   const saveFile = (name, text) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   return { sample, col, meta, getKey, setKey, all, merge, saveFile, test: key => ask('Reply with the word ready.', { key, timeout: 30000 }) };
 })();

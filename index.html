@@ -6,10 +6,10 @@
 <meta name="description" content="Meta ad analyser by Sashen Weerabahu. Attach an ad and get the audience, captions, Ads Manager steps and budget.">
 <meta name="theme-color" content="#0F0F0F">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 </head><body>
 
-<header class="hdr"><a class="logo" href="./" aria-label="SW Ad analyser">SW<sup>®</sup></a><span class="nm">Sashen Weerabahu</span><span class="push"></span><button type="button" id="metabtn" hidden>Use my Meta data</button><button type="button" id="aibtn"><i class="dot" id="dot"></i><span id="ailabel" style="color:inherit;font-size:inherit">Connect free AI</span></button></header>
+<header class="hdr"><a class="logo" href="./" aria-label="SW Ad analyser">SW<sup>®</sup></a><span class="nm">Sashen Weerabahu</span><span class="push"></span><a class="btn" href="#tools">Toolbox</a><button type="button" id="metabtn" hidden>Use my Meta data</button><button type="button" id="aibtn"><i class="dot" id="dot"></i><span id="ailabel" style="color:inherit;font-size:inherit">Connect free AI</span></button></header>
 <div class="band hero">
 <h1>Ad analyser</h1>
 <p class="lead">Attach the creative and pick a country. You get the audience, captions, Ads Manager settings and budget.</p>
@@ -67,6 +67,7 @@
 <div class="row" style="margin-top:32px"><button id="copyall">Copy whole plan</button><button id="dl" hidden>Download plan</button><button id="pdf" hidden>Print or save as PDF</button></div></section>
 </div>
 
+<section class="band alt" id="tools"><h2>Toolbox</h2><p class="dim" style="margin-bottom:22px">26 jobs a media buyer does, one at a time. Each shows its evidence, says what is missing, and waits for your approval.</p><div class="tbox"><div id="tgrid"></div><div class="card" id="tpanel"><h2>Pick a tool</h2><p>Start with Account audit if you already run ads. If not, start with Creative brief or Hook research.</p></div></div></section>
 <section class="band" id="plans"><h2>Saved plans</h2><div id="saved"><p class="dim">Your finished plans are kept here, so you can reopen them and log results.</p></div>
 <h3 style="margin:36px 0 10px">Free research tools</h3><div class="row" style="gap:10px 24px">
 <a id="lib" href="https://www.facebook.com/ads/library/" target="_blank" rel="noopener">Meta Ad Library: competitors' live ads</a><a href="https://adsmanager.facebook.com/" target="_blank" rel="noopener">Ads Manager</a><a href="https://business.facebook.com/latest/insights" target="_blank" rel="noopener">Meta audience insights</a><a href="https://trends.google.com/trends/" target="_blank" rel="noopener">Google Trends</a></div>
@@ -80,12 +81,13 @@
 <p id="keymsg" role="status"></p>
 <p class="sm dim">The key stays in this browser and goes only to Google. On the free tier Google may use what you send to improve its products, so don't upload confidential client work.</p></dialog>
 
-<dialog id="meta" class="alt"><h2>Use my Meta data</h2><p>Optional. This checks that interests really exist and replaces estimated costs with your own from the last 90 days. It can only read. It never creates or changes ads.</p>
+<dialog id="meta" class="alt"><h2>Use my Meta data</h2><p>Optional. This reads the exact interests, demographics and behaviours in your Ads Manager, and replaces estimated costs with your own from the last 90 days. You need it once: the list stays saved in this browser. It can only read. It never creates or changes ads.</p>
 <ol><li>Open <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer</a> and log in. The first time, Meta asks you to register and create a free app.</li><li>Under Permissions add <b>ads_read</b>, and nothing else.</li><li>Choose Generate Access Token and paste it here.</li></ol>
 <form id="metaf"><label>Access token<input id="mtoken" type="password" autocomplete="off" spellcheck="false"></label><div class="row" style="margin-top:14px"><button class="go">Connect</button><button type="button" id="metax">Close</button><button type="button" id="metadel">Disconnect</button></div></form>
-<p id="metamsg" role="status"></p><div class="row" id="accts"></div><p class="sm dim">The token goes only to Meta and is forgotten when you close this tab. It lasts an hour or two. Never share it.</p></dialog>
-<script src="ai.js?v=3"></script>
-<script src="data.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<p id="metamsg" role="status"></p><div class="row" id="accts"></div><div class="row"><button type="button" id="catsave" hidden>Save list file</button></div><p class="sm dim">The token goes only to Meta and is forgotten when you close this tab. It lasts an hour or two. Never share it.</p></dialog>
+<script src="ai.js?v=5"></script>
+<script src="data.js?v=5"></script>
+<script src="tools.js?v=5"></script>
+<script src="app.js?v=5"></script>
 
 </body></html>
